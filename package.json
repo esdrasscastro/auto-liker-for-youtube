@@ -1,0 +1,15 @@
+{
+  "name": "auto-like-youtube",
+  "version": "1.0.0",
+  "description": "Extensão que dá like automaticamente nos vídeos do YouTube após um tempo ou % definido pelo usuário.",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/popup/input.css -o ./dist/output.css --minify",
+    "watch:css": "tailwindcss -i ./src/popup/input.css -o ./dist/output.css --watch",
+    "package": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0",
+    "archiver": "^7.0.1"
+  }
+}

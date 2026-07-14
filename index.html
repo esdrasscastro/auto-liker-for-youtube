@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Auto Liker for YouTube</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6;
+      color: #1f2937; background: #fff;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { color: #e5e7eb; background: #0b1020; }
+      a { color: #a78bfa; }
+      code { background: #1f2937; }
+    }
+    h1 { font-size: 1.7rem; margin-bottom: 0; }
+    h2 { font-size: 1.15rem; margin-top: 1.8rem; }
+    .muted { color: #6b7280; font-size: .9rem; }
+    code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+    ul { padding-left: 1.2rem; }
+    footer { margin-top: 2.5rem; font-size: .85rem; color: #6b7280; border-top: 1px solid #8883; padding-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Privacy Policy</h1>
+  <p class="muted">Auto Liker for YouTube — last updated: 2026</p>
+
+  <h2>Summary</h2>
+  <p>
+    <strong>Auto Liker for YouTube</strong> does not collect, transmit, or sell any
+    personal data. Everything runs locally in your browser.
+  </p>
+
+  <h2>What is stored</h2>
+  <p>The extension only stores <strong>your settings</strong> and an optional
+    <strong>local activity history</strong>, using the browser's own storage
+    (<code>chrome.storage</code>):</p>
+  <ul>
+    <li>Preferences: mode, time/percent trigger, Shorts range, filters, ignored-channel
+      list, language, and behavior options.</li>
+    <li>History (optional, can be turned off): title, channel, URL, and date of the
+      videos the extension liked.</li>
+  </ul>
+  <p>This data stays <strong>in your browser</strong>. Settings may be synced across
+    your own devices by the browser's account sync (<code>storage.sync</code>), under
+    the browser's control — the extension has no server and receives no copy of your data.</p>
+
+  <h2>What the extension does NOT do</h2>
+  <ul>
+    <li>Does not send data to any external server.</li>
+    <li>Does not use analytics, tracking, or advertising.</li>
+    <li>Does not read your browsing history, passwords, or data from other tabs/sites.</li>
+    <li>Does not execute remote code.</li>
+  </ul>
+
+  <h2>Permissions and why</h2>
+  <ul>
+    <li><strong>storage</strong> — save your settings and local history.</li>
+    <li><strong>activeTab</strong> — when you click "Add current video's channel", read
+      the channel name/ID from the active YouTube tab only.</li>
+    <li><strong>host (youtube.com)</strong> — run the script that detects the video and
+      the like button only on YouTube pages.</li>
+  </ul>
+
+  <h2>Action performed on your behalf</h2>
+  <p>The extension clicks YouTube's "like" button on videos/Shorts according to the rules
+    you configure, and only while the YouTube tab is focused and in the foreground. It
+    never removes a like you already gave.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: <a href="mailto:esdras-tito@hotmail.com">esdras-tito@hotmail.com</a></p>
+
+  <footer>
+    YouTube™ is a trademark of Google LLC. This extension is an independent tool and is
+    not affiliated with, sponsored, or endorsed by Google or YouTube.
+  </footer>
+</body>
+</html>

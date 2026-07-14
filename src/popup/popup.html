@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Like para YouTube</title>
+  <link rel="stylesheet" href="../../dist/output.css" />
+</head>
+<body class="w-[360px] h-[560px] flex flex-col bg-slate-950 text-slate-100 font-sans selection:bg-violet-500/40">
+  <!-- Cabeçalho -->
+  <header class="shrink-0 flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-violet-600/20 to-indigo-600/20 border-b border-white/10">
+    <div class="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-500 shadow-lg shadow-violet-500/30 shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="currentColor" aria-hidden="true">
+        <path d="M2 21h4V9H2v12zm20-11a2 2 0 0 0-2-2h-6.31l.95-4.57.03-.32a1.5 1.5 0 0 0-.44-1.06L13.17 1 6.59 7.59A2 2 0 0 0 6 9v10a2 2 0 0 0 2 2h9a2 2 0 0 0 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
+      </svg>
+    </div>
+    <div class="flex-1 min-w-0">
+      <h1 class="text-sm font-bold leading-tight truncate">Auto Like <span class="text-violet-300">para YouTube</span></h1>
+      <p class="text-[11px] text-slate-400 leading-tight truncate" data-i18n="tagline">Curte sozinho no tempo que você definir</p>
+    </div>
+
+    <!-- Seletor de idioma (montado por popup.js) -->
+    <div id="langMenu" class="al-lang shrink-0"></div>
+
+    <label class="al-switch shrink-0" title="On/Off">
+      <input id="enabled" type="checkbox" class="sr-only peer" />
+      <span class="al-track peer-checked:bg-violet-500"></span>
+      <span class="al-thumb"></span>
+    </label>
+  </header>
+
+  <!-- Abas -->
+  <nav class="shrink-0 flex px-2 pt-2 gap-1 bg-slate-950" role="tablist">
+    <button data-tab="like" class="al-tab al-tab-active flex-1" data-i18n="tab_like">Auto-Like</button>
+    <button data-tab="channels" class="al-tab flex-1" data-i18n="tab_channels">Canais</button>
+    <button data-tab="settings" class="al-tab flex-1" data-i18n="tab_settings">Ajustes</button>
+  </nav>
+
+  <main class="flex-1 min-h-0 px-4 py-3 space-y-4 overflow-y-auto al-scroll">
+
+    <!-- ============ ABA AUTO-LIKE ============ -->
+    <section data-panel="like" class="space-y-4">
+      <!-- Modo -->
+      <div class="al-card">
+        <p class="al-label" data-i18n="when_like">Quando dar like</p>
+        <div class="grid grid-cols-1 gap-1.5">
+          <label class="al-radio">
+            <input type="radio" name="mode" value="all" class="peer sr-only" />
+            <span class="al-radio-dot"></span>
+            <span>
+              <span class="block text-sm font-medium" data-i18n="mode_all">Todos os vídeos</span>
+              <span class="block text-[11px] text-slate-400" data-i18n="mode_all_desc">Curte em qualquer canal</span>
+            </span>
+          </label>
+          <label class="al-radio">
+            <input type="radio" name="mode" value="subscribed" class="peer sr-only" />
+            <span class="al-radio-dot"></span>
+            <span>
+              <span class="block text-sm font-medium" data-i18n="mode_subscribed">Apenas canais que sou Inscrito</span>
+              <span class="block text-[11px] text-slate-400" data-i18n="mode_subscribed_desc">Curte apenas se você já for inscrito no canal</span>
+            </span>
+          </label>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2" data-i18n="pause_hint">Para pausar tudo, desligue o interruptor no topo.</p>
+      </div>
+
+      <!-- Gatilho (vídeos normais) -->
+      <div class="al-card">
+        <p class="al-label" data-i18n="trigger_title">Gatilho (vídeos normais)</p>
+        <div class="flex gap-1 p-1 bg-slate-800/60 rounded-xl">
+          <button data-trigger="seconds" class="al-seg flex-1" data-i18n="seg_seconds">Segundos</button>
+          <button data-trigger="percent" class="al-seg flex-1" data-i18n="seg_percent">Percentual</button>
+        </div>
+
+        <div data-trigger-panel="seconds" class="mt-3">
+          <label class="al-label-sm" for="delaySeconds" data-i18n="seconds_label">Curtir após (segundos assistidos)</label>
+          <div class="flex items-center gap-3">
+            <input id="delaySeconds" type="range" min="1" max="600" step="1" class="al-range flex-1" />
+            <input id="delaySecondsNum" type="number" min="1" max="3600" class="al-num w-20" />
+          </div>
+        </div>
+
+        <div data-trigger-panel="percent" class="mt-3 hidden">
+          <label class="al-label-sm" for="percent" data-i18n="percent_label">Curtir após assistir (% do vídeo)</label>
+          <div class="flex items-center gap-3">
+            <input id="percent" type="range" min="1" max="100" step="1" class="al-range flex-1" />
+            <input id="percentNum" type="number" min="1" max="100" class="al-num w-20" />
+          </div>
+        </div>
+
+        <label class="al-check mt-3">
+          <input id="humanize" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm"><span data-i18n="humanize">Humanizar o tempo</span> <span class="text-[11px] text-slate-400" data-i18n="humanize_hint">(variação aleatória)</span></span>
+        </label>
+      </div>
+
+      <!-- Shorts -->
+      <div class="al-card">
+        <p class="al-label" data-i18n="shorts_title">Shorts</p>
+        <label class="al-check">
+          <input id="shortsEnabled" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm" data-i18n="shorts_enable">Dar like automático em Shorts</span>
+        </label>
+
+        <div id="shortsPctWrap" class="mt-3">
+          <label class="al-label-sm" for="shortsPct" data-i18n="shorts_pct_label">Curtir por volta de (% assistido)</label>
+          <div class="flex items-center gap-3">
+            <input id="shortsPct" type="range" min="10" max="99" step="1" class="al-range flex-1" />
+            <input id="shortsPctNum" type="number" min="10" max="99" class="al-num w-20" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Extras -->
+      <div class="al-card space-y-2">
+        <label class="al-check">
+          <input id="requireFocus" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm" data-i18n="require_focus">Curtir apenas com o vídeo em foco</span>
+        </label>
+        <label class="al-check">
+          <input id="skipLive" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm" data-i18n="skip_live">Ignorar transmissões ao vivo</span>
+        </label>
+      </div>
+
+      <!-- Playlist -->
+      <div class="al-card">
+        <label class="al-check">
+          <input id="saveToPlaylist" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm" data-i18n="save_playlist">Salvar vídeo numa playlist ao curtir</span>
+        </label>
+        <div id="playlistWrap" class="mt-2 hidden">
+          <label class="al-label-sm" for="playlistName" data-i18n="playlist_name_label">Nome da playlist</label>
+          <input id="playlistName" type="text" data-i18n-placeholder="playlist_placeholder" placeholder="Ex.: Assistir mais tarde" class="al-input w-full" />
+          <p class="text-[11px] text-slate-500 mt-1" data-i18n="playlist_hint">A playlist precisa existir na sua conta. (Não vale para Shorts.)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABA CANAIS ============ -->
+    <section data-panel="channels" class="space-y-4 hidden">
+      <div class="al-card">
+        <p class="al-label" data-i18n="channels_title">Canais sem auto-like</p>
+        <p class="text-[11px] text-slate-400 mb-3" data-i18n="channels_desc">A extensão curte em todos os canais, exceto nos que estiverem nesta lista.</p>
+        <button id="addCurrentChannel" class="al-btn w-full" data-i18n="add_current">+ Adicionar canal do vídeo atual</button>
+        <p id="addChannelMsg" class="text-[11px] mt-2 hidden"></p>
+      </div>
+
+      <div class="al-card">
+        <div class="flex items-center justify-between mb-2">
+          <p class="al-label mb-0" data-i18n="ignored_title">Canais ignorados</p>
+          <span id="blockedCount" class="al-pill">0</span>
+        </div>
+        <ul id="blockedList" class="space-y-1.5 text-[13px] max-h-60 overflow-y-auto al-scroll">
+          <li class="text-slate-500 text-center py-4" data-i18n="none_blocked">Nenhum canal ignorado.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ ABA AJUSTES ============ -->
+    <section data-panel="settings" class="space-y-4 hidden">
+      <div class="al-card space-y-2">
+        <p class="al-label" data-i18n="behavior">Comportamento</p>
+        <label class="al-check">
+          <input id="showToast" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm" data-i18n="show_toast">Mostrar aviso na página ao curtir</span>
+        </label>
+        <label class="al-check">
+          <input id="saveHistory" type="checkbox" class="peer sr-only" />
+          <span class="al-check-box"></span>
+          <span class="text-sm" data-i18n="save_history">Salvar histórico de atividade</span>
+        </label>
+      </div>
+
+      <div class="al-card">
+        <div class="flex items-center justify-between mb-2">
+          <p class="al-label mb-0" data-i18n="history_title">Histórico</p>
+          <button id="clearHistory" class="al-btn-ghost text-xs" data-i18n="clear">Limpar</button>
+        </div>
+        <ul id="historyList" class="space-y-1.5 text-[12px] max-h-40 overflow-y-auto al-scroll">
+          <li class="text-slate-500 text-center py-4" data-i18n="none_history">Sem atividade ainda.</li>
+        </ul>
+      </div>
+
+      <div class="al-card">
+        <p class="al-label" data-i18n="backup">Backup</p>
+        <div class="flex gap-2">
+          <button id="exportBtn" class="al-btn flex-1" data-i18n="export">Exportar</button>
+          <button id="importBtn" class="al-btn flex-1" data-i18n="import">Importar</button>
+          <input id="importFile" type="file" accept="application/json" class="hidden" />
+        </div>
+        <button id="resetBtn" class="al-btn-ghost w-full mt-2" data-i18n="reset">Restaurar padrões</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shrink-0 px-4 py-2 text-center text-[11px] text-slate-500 border-t border-white/10">
+    v1.5.1 · <span data-i18n="footer">salvamento automático ativo</span>
+  </footer>
+
+  <script src="../i18n.js"></script>
+  <script src="../config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

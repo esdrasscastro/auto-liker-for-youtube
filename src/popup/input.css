@@ -1,0 +1,245 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Componentes da UI — tema dark com roxo/índigo neon.
+   Escritos com @apply para manutenção fácil via utilitários.
+   ============================================================ */
+@layer components {
+
+  /* Cartões */
+  .al-card {
+    @apply rounded-2xl bg-slate-900/70 border border-white/5 p-3 shadow-lg shadow-black/20;
+  }
+
+  .al-label {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-violet-300 mb-2;
+  }
+  .al-label-sm {
+    @apply block text-[12px] font-medium text-slate-300 mb-1.5;
+  }
+
+  /* Abas */
+  .al-tab {
+    @apply px-3 py-2 text-[13px] font-semibold rounded-lg text-slate-400
+           transition-colors hover:text-slate-200 hover:bg-white/5;
+  }
+  .al-tab-active {
+    @apply text-white bg-gradient-to-r from-violet-600 to-indigo-600 shadow-md shadow-violet-600/30;
+  }
+
+  /* Segmented (Segundos / Percentual) */
+  .al-seg {
+    @apply px-3 py-1.5 text-[13px] font-semibold rounded-lg text-slate-300 transition-colors;
+  }
+  .al-seg-active {
+    @apply bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow shadow-violet-600/30;
+  }
+
+  /* Inputs */
+  .al-input {
+    @apply rounded-xl bg-slate-800/70 border border-white/10 px-3 py-2 text-sm text-slate-100
+           placeholder:text-slate-500 outline-none transition
+           focus:border-violet-500 focus:ring-2 focus:ring-violet-500/40;
+  }
+  .al-num {
+    @apply rounded-xl bg-slate-800/70 border border-white/10 px-2 py-1.5 text-sm text-center text-slate-100
+           outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/40;
+  }
+
+  /* Botões */
+  .al-btn {
+    @apply px-3 py-2 rounded-xl text-sm font-semibold text-white
+           bg-gradient-to-r from-violet-600 to-indigo-600
+           hover:from-violet-500 hover:to-indigo-500 transition shadow-md shadow-violet-600/25;
+  }
+  .al-btn-ghost {
+    @apply px-3 py-1.5 rounded-lg text-slate-300 border border-white/10
+           hover:bg-white/5 hover:text-white transition;
+  }
+
+  .al-trash {
+    @apply p-1.5 rounded-lg text-slate-400 transition-colors hover:text-rose-400 hover:bg-rose-500/10;
+  }
+
+  .al-lang { @apply relative; }
+  .al-lang-btn {
+    @apply flex items-center gap-1 px-1.5 py-1 rounded-lg text-slate-300 transition-colors hover:bg-white/10;
+  }
+  .al-lang-list {
+    @apply absolute right-0 top-full mt-1 py-1 rounded-xl bg-slate-900 border border-white/10 shadow-xl z-50 min-w-[150px];
+  }
+  .al-lang-item {
+    @apply flex items-center gap-2 px-3 py-1.5 text-sm text-slate-200 cursor-pointer transition-colors hover:bg-violet-500/15;
+  }
+
+  .al-pill {
+    @apply inline-block align-middle text-[10px] px-1.5 py-0.5 rounded-full
+           bg-violet-500/20 text-violet-300 border border-violet-500/30;
+  }
+}
+
+/* ============================================================
+   Controles customizados (raw CSS para estados peer).
+   ============================================================ */
+
+/* Switch (toggle) */
+.al-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+  flex: none;
+}
+.al-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #334155; /* slate-700 */
+  transition: background 0.2s ease;
+}
+.al-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.2s ease;
+}
+.al-switch .peer:checked ~ .al-thumb {
+  transform: translateX(20px);
+}
+
+/* Radio custom */
+.al-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.al-radio:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+.al-radio-dot {
+  margin-top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2px solid #64748b; /* slate-500 */
+  flex: none;
+  position: relative;
+  transition: border-color 0.15s;
+}
+.al-radio .peer:checked ~ .al-radio-dot {
+  border-color: #8b5cf6; /* violet-500 */
+}
+.al-radio .peer:checked ~ .al-radio-dot::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+}
+.al-radio:has(> .peer:checked) {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.4);
+}
+
+/* Checkbox custom */
+.al-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.al-check-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 2px solid #64748b;
+  flex: none;
+  position: relative;
+  transition: background 0.15s, border-color 0.15s;
+}
+.al-check .peer:checked ~ .al-check-box {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  border-color: #8b5cf6;
+}
+.al-check .peer:checked ~ .al-check-box::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 5px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.al-check .peer:focus-visible ~ .al-check-box {
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.4);
+}
+
+/* Range slider */
+.al-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #334155;
+  outline: none;
+}
+.al-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.5);
+}
+.al-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  cursor: pointer;
+}
+
+/* Scrollbar discreta */
+.al-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.al-scroll::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.35);
+  border-radius: 9999px;
+}
+.al-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Bandeira (contêiner recorta o SVG com cantos arredondados) */
+.al-flag {
+  display: inline-block;
+  width: 22px;
+  height: 15px;
+  border-radius: 3px;
+  overflow: hidden;
+  line-height: 0;
+  flex: none;
+  color: #cbd5e1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.al-flag svg { display: block; width: 100%; height: 100%; }
