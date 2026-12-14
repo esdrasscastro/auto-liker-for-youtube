@@ -44,11 +44,12 @@
 
   function buildLangMenu() {
     const cur = settings.language || "auto";
+    const resolved = I18N.resolve(cur);
     const chevron =
       '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>';
     $("langMenu").innerHTML = `
       <button id="langBtn" type="button" class="al-lang-btn" aria-haspopup="true" aria-expanded="false">
-        <span class="al-flag">${flagFor(cur)}</span>${chevron}
+        <span class="al-flag">${flagFor(resolved)}</span>${chevron}
       </button>
       <ul id="langList" class="al-lang-list hidden">
         ${LANGS.map((l) =>
