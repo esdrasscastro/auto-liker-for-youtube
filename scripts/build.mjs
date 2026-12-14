@@ -41,8 +41,12 @@ const RUNTIME = [
 const targets = {
   // Chrome/Edge ignoram browser_specific_settings; removemos para evitar avisos.
   chrome: (m) => { const c = structuredClone(m); delete c.browser_specific_settings; return c; },
-  // Firefox usa o bloco gecko (id + versão mínima).
-  firefox: (m) => structuredClone(m),
+  // Firefox usa o bloco gecko (id + versão mínima) e background.scripts no MV3.
+  firefox: (m) => {
+    const c = structuredClone(m);
+    c.background = { scripts: ["src/config.js", "src/background.js"] };
+    return c;
+  },
 };
 
 function zipDir(srcDir, outFile) {
