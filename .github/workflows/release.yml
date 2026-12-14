@@ -1,0 +1,211 @@
+name: Release & Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Tipo de incremento de versão"
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+      custom_version:
+        description: "Versão manual (ex.: 1.6.0) — usado apenas quando bump = custom"
+        type: string
+        required: false
+        default: ""
+      release_notes:
+        description: "Texto adicional opcional no topo das notas de release (vazio = apenas changelog automático)"
+        type: string
+        required: false
+        default: ""
+      prerelease:
+        description: "Marcar como pre-release?"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  quality-gate:
+    name: Quality Gate & Security
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+  deploy-release:
+    name: Bump Version, Merge, Build & Publish Release
+    runs-on: ubuntu-latest
+    needs: [quality-gate]
+    environment: release
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Calculate next version
+        id: ver
+        env:
+          BUMP_TYPE: ${{ inputs.bump }}
+          CUSTOM_VERSION: ${{ inputs.custom_version }}
+        run: |
+          NEXT_VERSION=$(node -e '
+            const fs = require("fs");
+            const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            const current = manifest.version;
+            const bump = process.env.BUMP_TYPE;
+            const custom = (process.env.CUSTOM_VERSION || "").trim().replace(/^v/, "");
+
+            const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(current);
+            if (!match) throw new Error(`Invalid current version in manifest.json: ${current}`);
+            let [major, minor, patch] = match.slice(1).map(Number);
+
+            let next;
+            if (bump === "patch") next = `${major}.${minor}.${patch + 1}`;
+            else if (bump === "minor") next = `${major}.${minor + 1}.0`;
+            else if (bump === "major") next = `${major + 1}.0.0`;
+            else if (bump === "custom") {
+              if (!/^\d+\.\d+\.\d+$/.test(custom)) {
+                throw new Error(`Invalid custom_version "${custom}". Expected format: X.Y.Z`);
+              }
+              next = custom;
+            } else {
+              throw new Error(`Unsupported bump type: ${bump}`);
+            }
+
+            console.log(next);
+          ')
+
+          if git rev-parse "v${NEXT_VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag v${NEXT_VERSION} already exists."
+            exit 1
+          fi
+
+          echo "version=${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Next release version: v${NEXT_VERSION}"
+
+      - name: Update version in package.json, manifest.json and popup.html
+        env:
+          NEXT_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          npm version "$NEXT_VERSION" --no-git-tag-version --allow-same-version
+
+          node -e '
+            const fs = require("fs");
+            const next = process.env.NEXT_VERSION;
+
+            const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+            manifest.version = next;
+            fs.writeFileSync("manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+
+            const popupPath = "src/popup/popup.html";
+            const popup = fs.readFileSync(popupPath, "utf8");
+            if (!/v\d+\.\d+\.\d+\s*·/.test(popup)) {
+              throw new Error("Could not find version marker in src/popup/popup.html");
+            }
+            fs.writeFileSync(popupPath, popup.replace(/v\d+\.\d+\.\d+\s*·/, `v${next} ·`));
+          '
+
+          npm run build:css
+
+      - name: Create release PR and merge into main
+        env:
+          NEXT_VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          BRANCH="release/${TAG}"
+          git checkout -b "$BRANCH"
+          git add package.json package-lock.json manifest.json src/popup/popup.html dist/output.css
+          git commit -m "chore(release): bump version to ${TAG}"
+          git push -u origin "$BRANCH"
+
+          gh label create release --color "7c3aed" --description "Automated release PR" --force || true
+
+          PR_URL=$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore(release): ${TAG}" \
+            --label "release" \
+            --body "Automated version bump to \`${TAG}\` (\`package.json\`, \`manifest.json\`, \`src/popup/popup.html\`).")
+
+          gh pr merge "$PR_URL" --merge --delete-branch
+
+      - name: Sync main and create release tag
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          git checkout main
+          git pull origin main
+          git tag -a "$TAG" -m "Release ${TAG}"
+          git push origin "$TAG"
+
+      - name: Build release packages from main
+        run: npm run package
+
+      - name: Compose release notes and publish GitHub Release
+        env:
+          NEXT_VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          CUSTOM_NOTES: ${{ inputs.release_notes }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          AUTO_NOTES=$(gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="$TAG" \
+            -f target_commitish="main" \
+            --jq .body)
+
+          {
+            echo "## Auto Liker for YouTube ${TAG}"
+            echo ""
+            if [ -n "$CUSTOM_NOTES" ]; then
+              echo "$CUSTOM_NOTES"
+              echo ""
+            fi
+            echo "$AUTO_NOTES"
+            echo ""
+            echo "### Install"
+            echo "- **Chrome / Edge:** download \`auto-like-youtube-chrome-${TAG}.zip\`."
+            echo "- **Firefox:** download \`auto-like-youtube-firefox-${TAG}.zip\`."
+            echo "- Or load unpacked in developer mode (see README)."
+          } > /tmp/release-notes.md
+
+          EXTRA_FLAGS=""
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            EXTRA_FLAGS="--prerelease"
+          fi
+
+          gh release create "$TAG" \
+            "dist-zips/auto-like-youtube-chrome-${TAG}.zip" \
+            "dist-zips/auto-like-youtube-firefox-${TAG}.zip" \
+            --title "${TAG} — Auto Liker for YouTube" \
+            --notes-file /tmp/release-notes.md \
+            $EXTRA_FLAGS

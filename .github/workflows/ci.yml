@@ -1,0 +1,142 @@
+name: Quality Gate & Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    name: TypeScript / Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript check (or JS syntax fallback)
+        run: |
+          HAS_TYPECHECK=$(node -e 'const p = require("./package.json"); console.log(Boolean(p.scripts && p.scripts.typecheck));')
+          if [ "$HAS_TYPECHECK" = "true" ]; then
+            npm run typecheck
+          elif [ -f tsconfig.json ]; then
+            npx tsc --noEmit
+          else
+            echo "::notice title=TypeScript not configured::Project uses vanilla JS; running Node.js syntax checks instead."
+            find src scripts -type f \( -name "*.js" -o -name "*.mjs" \) -print0 | xargs -0 -n1 node --check
+          fi
+
+  eslint:
+    name: ESLint Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: |
+          HAS_LINT=$(node -e 'const p = require("./package.json"); console.log(Boolean(p.scripts && p.scripts.lint));')
+          if [ "$HAS_LINT" = "true" ]; then
+            npm run lint
+          else
+            echo "::notice title=ESLint not configured::Add a \"lint\" script and ESLint config to package.json to enforce linting."
+          fi
+
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: |
+          HAS_TEST=$(node -e 'const p = require("./package.json"); const t = p.scripts && p.scripts.test; console.log(Boolean(t && !t.includes("no test specified")));')
+          if [ "$HAS_TEST" = "true" ]; then
+            npm test
+          elif find . -maxdepth 4 -not -path "./node_modules/*" \( -name "*.test.js" -o -name "*.spec.js" -o -name "*.test.mjs" \) | grep -q .; then
+            node --test
+          else
+            echo "::notice title=No unit tests found::Add a \"test\" script or *.test.js files to run unit tests."
+          fi
+
+  dependency-audit:
+    name: Security — Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
+
+  sast-codeql:
+    name: Security — SAST (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    needs:
+      - typecheck
+      - eslint
+      - unit-tests
+      - dependency-audit
+      - sast-codeql
+    steps:
+      - name: Quality Gate Passed
+        run: echo "All quality gate and security checks passed."
