@@ -70,24 +70,6 @@
     return !!(badge && badge.offsetParent !== null);
   }
 
-  /** Nome/identificador do canal do conteúdo atual. */
-  function getChannelName() {
-    const root = scopeRoot();
-    if (isShortsPage()) {
-      const el =
-        root.querySelector(".ytReelChannelBarViewModelChannelName a") ||
-        root.querySelector('a[href^="/@"]') ||
-        root.querySelector("ytd-channel-name a");
-      return el ? el.textContent.trim() : "";
-    }
-    const el =
-      qs("ytd-watch-metadata ytd-channel-name #text a") ||
-      qs("ytd-watch-metadata ytd-channel-name a") ||
-      qs("#owner ytd-channel-name a") ||
-      qs("ytd-channel-name a");
-    return el ? el.textContent.trim() : "";
-  }
-
   /** Info do canal atual: { id, name }. id = @handle ou channel/UC... (estável). */
   function getChannelInfo() {
     const root = scopeRoot();
