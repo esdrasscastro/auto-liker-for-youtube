@@ -4,7 +4,9 @@
  * - Badge reflete o interruptor global (enabled).
  * - Canal de mensagens simples do popup.
  */
-importScripts("./config.js");
+if (typeof importScripts === "function") {
+  importScripts("./config.js");
+}
 
 const AL = self.AL;
 
