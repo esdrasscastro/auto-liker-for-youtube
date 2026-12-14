@@ -335,7 +335,14 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  function renderVersion() {
+    const el = $("appVersion");
+    const ver = AL.api?.runtime?.getManifest?.()?.version;
+    if (el && ver) el.textContent = `v${ver}`;
+  }
+
   (async function init() {
+    renderVersion();
     settings = await AL.getSettings();
     wire();
     render();
