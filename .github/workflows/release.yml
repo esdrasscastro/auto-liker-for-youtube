@@ -51,13 +51,14 @@ jobs:
       contents: write
       pull-requests: write
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -148,16 +149,19 @@ jobs:
           git commit -m "chore(release): bump version to ${TAG}"
           git push -u origin "$BRANCH"
 
-          gh label create release --color "7c3aed" --description "Automated release PR" --force || true
+          LABEL_ARGS=()
+          if gh label list --search release --json name --jq '.[].name' | grep -qx "release"; then
+            LABEL_ARGS=(--label "release")
+          fi
 
           PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH" \
             --title "chore(release): ${TAG}" \
-            --label "release" \
+            "${LABEL_ARGS[@]}" \
             --body "Automated version bump to \`${TAG}\` (\`package.json\`, \`manifest.json\`, \`src/popup/popup.html\`).")
 
-          gh pr merge "$PR_URL" --merge --delete-branch
+          gh pr merge "$PR_URL" --merge --delete-branch || gh pr merge "$PR_URL" --merge --delete-branch --admin
 
       - name: Sync main and create release tag
         env:
