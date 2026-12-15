@@ -1,6 +1,6 @@
 {
   "name": "auto-like-youtube",
-  "version": "1.5.4",
+  "version": "1.5.5",
   "description": "Extensão que dá like automaticamente nos vídeos do YouTube após um tempo ou % definido pelo usuário.",
   "private": true,
   "scripts": {
