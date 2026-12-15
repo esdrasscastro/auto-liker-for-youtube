@@ -1,0 +1,168 @@
+name: Publish to Browser Stores
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da GitHub Release já publicada (ex.: v1.5.5)"
+        type: string
+        required: true
+      store:
+        description: "Qual loja publicar?"
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - chrome
+          - firefox
+          - edge
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.5.5)"
+        type: string
+        required: true
+      store:
+        description: "Target store (all, chrome, firefox, edge)"
+        type: string
+        required: false
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  publish-chrome:
+    name: Publish — Chrome Web Store
+    runs-on: ubuntu-latest
+    if: ${{ (inputs.store || 'all') == 'all' || inputs.store == 'chrome' }}
+    environment: release
+    steps:
+      - name: Download Chrome release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p dist-zips
+          gh release download "$TAG" \
+            -R "$GITHUB_REPOSITORY" \
+            -p "auto-like-youtube-chrome-${TAG}.zip" \
+            -D dist-zips
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Upload & publish to Chrome Web Store
+        env:
+          TAG: ${{ inputs.tag }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          if [ -z "$PUBLISHER_ID" ] || [ -z "$EXTENSION_ID" ] || [ -z "$CLIENT_ID" ] || [ -z "$CLIENT_SECRET" ] || [ -z "$REFRESH_TOKEN" ]; then
+            echo "::notice title=Chrome Web Store skipped::Configure CHROME_PUBLISHER_ID, CHROME_EXTENSION_ID, CHROME_CLIENT_ID, CHROME_CLIENT_SECRET and CHROME_REFRESH_TOKEN secrets to enable automatic publishing."
+            exit 0
+          fi
+
+          npx --yes chrome-webstore-upload-cli \
+            --source "dist-zips/auto-like-youtube-chrome-${TAG}.zip"
+
+  publish-firefox:
+    name: Publish — Firefox Add-ons (AMO)
+    runs-on: ubuntu-latest
+    if: ${{ (inputs.store || 'all') == 'all' || inputs.store == 'firefox' }}
+    environment: release
+    steps:
+      - name: Download Firefox release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p dist-zips
+          gh release download "$TAG" \
+            -R "$GITHUB_REPOSITORY" \
+            -p "auto-like-youtube-firefox-${TAG}.zip" \
+            -D dist-zips
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Upload & submit to Firefox Add-ons (AMO)
+        env:
+          TAG: ${{ inputs.tag }}
+          AMO_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::notice title=Firefox AMO skipped::Configure FIREFOX_JWT_ISSUER and FIREFOX_JWT_SECRET secrets to enable automatic publishing."
+            exit 0
+          fi
+
+          mkdir -p /tmp/firefox-ext /tmp/firefox-artifacts
+          unzip -q "dist-zips/auto-like-youtube-firefox-${TAG}.zip" -d /tmp/firefox-ext
+
+          cat <<'EOF' > /tmp/amo-metadata.json
+          {
+            "version": {
+              "license": "MIT"
+            }
+          }
+          EOF
+
+          npx --yes web-ext sign \
+            --channel=listed \
+            --approval-timeout=0 \
+            --amo-metadata=/tmp/amo-metadata.json \
+            --source-dir=/tmp/firefox-ext \
+            --artifacts-dir=/tmp/firefox-artifacts \
+            --api-key="$AMO_JWT_ISSUER" \
+            --api-secret="$AMO_JWT_SECRET"
+
+  publish-edge:
+    name: Publish — Microsoft Edge Add-ons
+    runs-on: ubuntu-latest
+    if: ${{ (inputs.store || 'all') == 'all' || inputs.store == 'edge' }}
+    environment: release
+    steps:
+      - name: Check Edge credentials
+        id: check
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          if [ -z "$EDGE_PRODUCT_ID" ] || [ -z "$EDGE_CLIENT_ID" ] || [ -z "$EDGE_API_KEY" ]; then
+            echo "::notice title=Edge Add-ons skipped::Configure EDGE_PRODUCT_ID, EDGE_CLIENT_ID and EDGE_API_KEY secrets to enable automatic publishing."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download Edge release zip
+        if: steps.check.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p dist-zips
+          gh release download "$TAG" \
+            -R "$GITHUB_REPOSITORY" \
+            -p "auto-like-youtube-chrome-${TAG}.zip" \
+            -D dist-zips
+
+      - name: Upload & publish to Microsoft Edge Add-ons
+        if: steps.check.outputs.configured == 'true'
+        uses: wdzeng/edge-addon@v2
+        with:
+          product-id: ${{ secrets.EDGE_PRODUCT_ID }}
+          client-id: ${{ secrets.EDGE_CLIENT_ID }}
+          api-key: ${{ secrets.EDGE_API_KEY }}
+          zip-path: dist-zips/auto-like-youtube-chrome-${{ inputs.tag }}.zip
+          upload-only: false
