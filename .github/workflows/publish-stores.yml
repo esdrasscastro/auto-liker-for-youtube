@@ -116,7 +116,7 @@ jobs:
             "summary": {
               "en-US": "Auto-likes YouTube videos and Shorts after the time or % you set. Never forget to like the creators you actually watch.",
               "pt-BR": "Dá like automático em vídeos e Shorts do YouTube após o tempo ou % que você definir. Nunca esqueça de curtir quem você assiste.",
-              "es": "Da like automático a videos y Shorts de YouTube según el tiempo o % que definas. No olvides dar like a quien realmente ves."
+              "es-ES": "Da like automático a videos y Shorts de YouTube según el tiempo o % que definas. No olvides dar like a quien realmente ves."
             },
             "homepage": {
               "en-US": "https://esdrasscastro.github.io/auto-liker-for-youtube/"
