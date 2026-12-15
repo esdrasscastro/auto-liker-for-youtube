@@ -128,6 +128,46 @@ jobs:
         with:
           category: "/language:javascript-typescript"
 
+  package-lint:
+    name: Extension Package & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Chrome & Firefox packages
+        run: npm run package
+
+      - name: Validate Chrome & Firefox manifests
+        run: |
+          node -e '
+            const fs = require("fs");
+            const assert = require("assert");
+
+            const chrome = JSON.parse(fs.readFileSync("build/chrome/manifest.json", "utf8"));
+            assert.strictEqual(chrome.manifest_version, 3);
+            assert.ok(chrome.background && chrome.background.service_worker, "Chrome requires background.service_worker");
+            assert.strictEqual(chrome.browser_specific_settings, undefined, "Chrome package must omit browser_specific_settings");
+
+            const firefox = JSON.parse(fs.readFileSync("build/firefox/manifest.json", "utf8"));
+            assert.strictEqual(firefox.manifest_version, 3);
+            assert.ok(firefox.background && Array.isArray(firefox.background.scripts) && firefox.background.scripts.length > 0, "Firefox requires background.scripts");
+            assert.ok(firefox.browser_specific_settings?.gecko?.id, "Firefox requires gecko.id");
+            assert.ok(firefox.browser_specific_settings?.gecko?.data_collection_permissions?.required, "Firefox requires data_collection_permissions");
+          '
+
+      - name: Lint Firefox package with Mozilla web-ext
+        run: npx --yes web-ext lint --source-dir=build/firefox
+
   quality-gate:
     name: Quality Gate
     runs-on: ubuntu-latest
@@ -135,6 +175,7 @@ jobs:
       - typecheck
       - eslint
       - unit-tests
+      - package-lint
       - dependency-audit
       - sast-codeql
     steps:
